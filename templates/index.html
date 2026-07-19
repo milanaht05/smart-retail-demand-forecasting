@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Retail Demand Forecasting — Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<style>
+  :root {
+    --bg: #F3F5F9;
+    --card: #FFFFFF;
+    --border: #E2E6EF;
+    --ink: #12172B;
+    --muted: #6B7280;
+    --accent: #4338CA;
+    --accent-soft: #EEF0FD;
+    --teal: #0E9F6E;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 10% 0%, #E5E9F8 0%, transparent 40%),
+      radial-gradient(circle at 100% 0%, #E6F3EE 0%, transparent 40%);
+    color: var(--ink);
+    padding: 40px 20px 60px;
+  }
+
+  .page { max-width: 1180px; margin: 0 auto; }
+
+  .page-header { margin-bottom: 28px; }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+  .page-header h1 {
+    font-family: 'Sora', sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    margin: 8px 0 6px;
+    letter-spacing: -0.01em;
+  }
+
+  .page-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14.5px;
+    max-width: 640px;
+    line-height: 1.5;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(17,24,39,0.03), 0 8px 24px rgba(17,24,39,0.05);
+  }
+
+  .form-card { padding: 24px 24px 26px; position: sticky; top: 24px; }
+  .form-card h2 { font-family: 'Sora', sans-serif; font-size: 17px; margin: 0 0 4px; }
+  .form-card .subtitle { font-size: 12.5px; color: var(--muted); margin: 0 0 18px; }
+
+  .field { margin-bottom: 14px; }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    color: var(--ink);
+    background: #FAFBFD;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  input:focus, select:focus { border-color: var(--accent); background: white; }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .result {
+    margin-top: 16px;
+    padding: 18px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #4338CA 0%, #372FB0 100%);
+    text-align: center;
+    box-shadow: 0 10px 24px rgba(67, 56, 202, 0.25);
+  }
+
+  .result .result-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: #C7CCFA;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .result .result-value {
+    font-family: 'Sora', sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: white;
+    margin-top: 4px;
+    transition: opacity 0.15s ease;
+  }
+
+  .live-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    color: var(--teal);
+    letter-spacing: 0.06em;
+    margin-top: 10px;
+  }
+
+  .live-tag::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--teal);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+
+  .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+  .chart-card {
+    padding: 16px 16px 8px;
+    transition: opacity 0.2s ease;
+  }
+  .chart-card.updating { opacity: 0.5; }
+
+  .chart-card h3 { font-family: 'Sora', sans-serif; font-size: 14px; margin: 0 0 4px; }
+  .chart-card .chart-desc { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+  .chart-card.wide { grid-column: 1 / -1; }
+
+  @media (max-width: 940px) {
+    .layout { grid-template-columns: 1fr; }
+    .dashboard-grid { grid-template-columns: 1fr; }
+    .form-card { position: static; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="page">
+    <div class="page-header">
+      <div class="eyebrow">Retail Analytics · Live</div>
+      <h1>Smart Retail Demand Forecasting</h1>
+      <p>Charts and predictions update live as you change any input — no page reload.</p>
+    </div>
+
+    <div class="layout">
+      <div class="card form-card">
+        <h2>Forecast Inputs</h2>
+        <p class="subtitle">Change anything — everything updates instantly</p>
+
+        <form id="forecast-form">
+          <div class="field-row">
+            <div class="field">
+              <label for="store_id">Store ID</label>
+              <input type="number" step="1" min="1" max="10" id="store_id" name="store_id" value="3">
+            </div>
+            <div class="field">
+              <label for="product_id">Product ID</label>
+              <input type="number" step="1" min="1" max="20" id="product_id" name="product_id" value="12">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category" name="category">
+              {% for c in categories %}
+              <option value="{{ c }}" {{ 'selected' if c == 'Electronics' else '' }}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="price">Price (₹): <span id="price_val">250</span></label>
+              <input type="range" min="50" max="500" step="1" id="price" name="price" value="250">
+            </div>
+            <div class="field">
+              <label for="advertising_spend">Ad Spend (₹): <span id="ad_val">1500</span></label>
+              <input type="range" min="0" max="5000" step="10" id="advertising_spend" name="advertising_spend" value="1500">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="promotion">Promotion</label>
+              <select id="promotion" name="promotion">
+                <option value="0">No</option>
+                <option value="1">Yes</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="holiday">Holiday</label>
+              <select id="holiday" name="holiday">
+                <option value="0">No</option>
+                <option value="1">Yes</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="day_of_week">Day (0=Mon): <span id="day_val">5</span></label>
+              <input type="range" min="0" max="6" step="1" id="day_of_week" name="day_of_week" value="5">
+            </div>
+            <div class="field">
+              <label for="month">Month: <span id="month_val">11</span></label>
+              <input type="range" min="1" max="12" step="1" id="month" name="month" value="11">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="temperature">Temp (°C): <span id="temp_val">27.5</span></label>
+              <input type="range" min="10" max="42" step="0.5" id="temperature" name="temperature" value="27.5">
+            </div>
+            <div class="field">
+              <label for="previous_week_sales">Prev Week: <span id="prev_val">210</span></label>
+              <input type="range" min="0" max="400" step="1" id="previous_week_sales" name="previous_week_sales" value="210">
+            </div>
+          </div>
+
+          <div class="result">
+            <div class="result-label">Predicted Demand</div>
+            <div class="result-value" id="prediction-value">— units</div>
+          </div>
+          <div class="live-tag">LIVE · UPDATES INSTANTLY</div>
+        </form>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="card chart-card wide" id="card-trend">
+          <h3>Demand Trend Over Time</h3>
+          <p class="chart-desc">Filtered to the selected category</p>
+          <div id="chart-trend"></div>
+        </div>
+
+        <div class="card chart-card" id="card-store">
+          <h3>Store Split</h3>
+          <p class="chart-desc">Demand share by store, for this category</p>
+          <div id="chart-store"></div>
+        </div>
+
+        <div class="card chart-card" id="card-day">
+          <h3>Demand by Day of Week</h3>
+          <p class="chart-desc">Your selected day highlighted</p>
+          <div id="chart-day"></div>
+        </div>
+
+        <div class="card chart-card wide" id="card-price">
+          <h3>Price vs Demand — your input marked live</h3>
+          <p class="chart-desc">Red star shows your current price + predicted demand</p>
+          <div id="chart-price"></div>
+        </div>
+
+        <div class="card chart-card wide" id="card-ad">
+          <h3>Advertising Spend vs Demand — your input marked live</h3>
+          <p class="chart-desc">Green star shows your current ad spend + predicted demand</p>
+          <div id="chart-ad"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const form = document.getElementById('forecast-form');
+const predictionEl = document.getElementById('prediction-value');
+
+const chartDivs = {
+  trend: 'chart-trend',
+  store_pie: 'chart-store',
+  day_bar: 'chart-day',
+  price_scatter: 'chart-price',
+  ad_scatter: 'chart-ad',
+};
+
+let firstRender = true;
+
+function getFormData() {
+  const data = {};
+  new FormData(form).forEach((v, k) => data[k] = v);
+  return data;
+}
+
+function updateSliderLabels() {
+  document.getElementById('price_val').textContent = document.getElementById('price').value;
+  document.getElementById('ad_val').textContent = document.getElementById('advertising_spend').value;
+  document.getElementById('day_val').textContent = document.getElementById('day_of_week').value;
+  document.getElementById('month_val').textContent = document.getElementById('month').value;
+  document.getElementById('temp_val').textContent = document.getElementById('temperature').value;
+  document.getElementById('prev_val').textContent = document.getElementById('previous_week_sales').value;
+}
+
+let debounceTimer = null;
+
+async function refresh() {
+  updateSliderLabels();
+  const data = getFormData();
+
+  const resp = await fetch('/api/update', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  });
+  const result = await resp.json();
+
+  predictionEl.textContent = result.predicted_demand + ' units';
+
+  for (const [key, divId] of Object.entries(chartDivs)) {
+    const fig = result.charts[key];
+    if (firstRender) {
+      Plotly.newPlot(divId, fig.data, fig.layout, {displayModeBar: false, responsive: true});
+    } else {
+      Plotly.react(divId, fig.data, fig.layout, {displayModeBar: false, responsive: true});
+    }
+  }
+  firstRender = false;
+}
+
+function debouncedRefresh() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(refresh, 150);
+}
+
+// Any input change -> live update (sliders fire on 'input' for real-time feel)
+form.querySelectorAll('input, select').forEach(el => {
+  el.addEventListener('input', debouncedRefresh);
+  el.addEventListener('change', debouncedRefresh);
+});
+
+// Initial load
+refresh();
+</script>
+
+</body>
+</html>
