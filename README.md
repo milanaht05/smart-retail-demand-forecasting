@@ -167,34 +167,6 @@ Deployment
 
 ---
 
-## 📷 Screenshots
-
-### Dashboard
-
-> Add a screenshot here.
-
-```
-images/dashboard.png
-```
-
-### Prediction
-
-> Add a screenshot here.
-
-```
-images/prediction.png
-```
-
-### Feature Importance
-
-> Add a screenshot here.
-
-```
-images/feature_importance.png
-```
-
----
-
 ## ⚙️ Installation
 
 Clone the repository.
