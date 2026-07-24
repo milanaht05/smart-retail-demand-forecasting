@@ -183,30 +183,6 @@ The interactive dashboard allows users to:
 
 ---
 
-# 📷 Application Screenshots
-
-Add your screenshots inside the **images/** folder.
-
-### Dashboard
-
-```markdown
-![Dashboard](images/dashboard.png)
-```
-
-### Prediction
-
-```markdown
-![Prediction](images/prediction.png)
-```
-
-### Feature Importance
-
-```markdown
-![Feature Importance](images/feature_importance.png)
-```
-
----
-
 # ⚙️ Installation
 
 Clone the repository.
