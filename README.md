@@ -213,19 +213,11 @@ pip install -r requirements.txt
 python train_model.py
 ```
 
-## Start Flask API
-
-```bash
-python flask_api.py
-```
-
 ## Launch Streamlit Dashboard
 
 ```bash
 streamlit run app.py
 ```
-
----
 
 # 📈 Results
 
